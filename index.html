@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>曼城租房练习</title>
+<style>
+body{margin:6vh auto;padding:0 5%;max-width:820px;background:#f2f6f5;color:#143c40;font:16px/1.6 system-ui}
+small,b{color:#087369}h1{margin:8px 0 24px}form,article{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:white;padding:20px;border-radius:16px;margin:10px 0}
+input,select,button{font:inherit;color:inherit;padding:7px;border:1px solid #adcac6;border-radius:8px;background:white}button{cursor:pointer}article strong{margin-left:auto;font-size:20px}p{color:#49686a}
+</style>
+<small>MANCHESTER　 /　 模拟房源 · 仅供练习</small>
+<h1>曼城学生公寓查询</h1>
+<form id="filters">
+<label>每周预算 £<output id="price"></output><br><input type="range" min="150" max="350" step="5" value="250" id="budget"></label>
+<select id="kind" aria-label="房型"><option value="">全部房型</option><option>Ensuite</option><option>Studio</option></select>
+<label><input type="checkbox" id="available" checked> 只看有房</label>
+<button type="reset">重置</button></form>
+<p id="count" aria-live="polite"></p><main id="results"></main>
+<script>
+const rooms=[
+['枫叶庭院','Ensuite',175,0],['青石公寓','Ensuite',185,3],
+['运河小筑','Ensuite',210,1],['枫叶庭院','Studio',235,2],
+['青石公寓','Studio',260,0],['运河小筑','Studio',285,4]]
+function match(limit,type,only){
+ return rooms.filter(([,k,p,n])=>p<=limit && (!type||type===k) && (!only||n>0))
+}
+const el=id=>document.getElementById(id)
+function render(){
+ const limit=Number(el('budget').value)
+ el('price').textContent=limit
+ const list=match(limit,el('kind').value,el('available').checked)
+ el('count').textContent=list.length?'符合条件的房型共 '+list.length+' 个 · 周租从低到高':'暂无匹配房型，请提高预算或重置筛选'
+ el('results').innerHTML=list.map(([name,k,p,n])=>'<article><b>'+name+'</b>'+k+'<strong>£'+p+' / 周</strong>'+(n?'剩 '+n+' 间':'已租满')+'</article>').join('')
+}
+el('filters').oninput=render
+el('filters').onreset=()=>setTimeout(render,0)
+render()
+</script></html>
