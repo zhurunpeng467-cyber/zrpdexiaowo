@@ -1,36 +1,42 @@
-<!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>曼城租房练习</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>曼城租房报价助手</title>
 <style>
-body{margin:6vh auto;padding:0 5%;max-width:820px;background:#f2f6f5;color:#143c40;font:16px/1.6 system-ui}
-small,b{color:#087369}h1{margin:8px 0 24px}form,article{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:white;padding:20px;border-radius:16px;margin:10px 0}
-input,select,button{font:inherit;color:inherit;padding:7px;border:1px solid #adcac6;border-radius:8px;background:white}button{cursor:pointer}article strong{margin-left:auto;font-size:20px}p{color:#49686a}
-</style>
-<small>MANCHESTER　 /　 模拟房源 · 仅供练习</small>
-<h1>曼城学生公寓查询</h1>
-<form id="filters">
-<label>每周预算 £<output id="price"></output><br><input type="range" min="150" max="350" step="5" value="250" id="budget"></label>
-<select id="kind" aria-label="房型"><option value="">全部房型</option><option>Ensuite</option><option>Studio</option></select>
-<label><input type="checkbox" id="available" checked> 只看有房</label>
-<button type="reset">重置</button></form>
-<p id="count" aria-live="polite"></p><main id="results"></main>
+*{box-sizing:border-box}body{background:#f4f5f0;color:#153c38;font:15px/1.6 system-ui;margin:0}main{max-width:940px;margin:auto;padding:34px 18px}header,footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}small{letter-spacing:2px;font-weight:700;color:#167464}h1{font-size:clamp(24px,4vw,34px);margin:3px 0}button,input,textarea{font:inherit;border:1px solid #cbd6d0;border-radius:10px;padding:10px;color:inherit;background:white}button{cursor:pointer;font-weight:600}button:hover{border-color:#167464}input,textarea{width:100%;display:block;margin-top:4px}section,article{display:grid;grid-template-columns:1fr 1fr;gap:14px}article{background:white;padding:20px;border-radius:18px;border-top:5px solid #16806c}article+article{border-color:#d69445}h3,output{grid-column:1/-1;margin:0}label{font-size:14px;color:#496560}input{font-size:16px;color:#153c38}output{background:#f1f6f3;padding:14px;border-radius:10px;white-space:pre-line}strong{font-size:24px}p{color:#546862}aside,#copy{background:#123f39;color:white;padding:14px 18px;border-radius:12px;margin:14px 0}textarea{height:190px;resize:vertical}#copy{margin:0}#copy:disabled{opacity:.5;cursor:default}@media(max-width:670px){section{grid-template-columns:1fr}article{padding:14px}}
+</style><main><header><div><small>MANCHESTER / RENT</small><h1>曼城租房报价助手</h1></div><div><button id="demo">试算示例</button> <button id="clear">清空</button></div></header>
+<p>填一套即可报价，填两套自动比较。金额均为英镑，直减和返现均填整个租期的金额。</p>
+<section></section><aside aria-live="polite"></aside><footer><h3>微信报价 · 可直接编辑</h3><button id="copy">复制报价</button></footer>
+<textarea aria-label="微信报价"></textarea><p>修改房源会重新生成文案。仅在本页计算，刷新后清空。报价不含押金及额外费用，请核对实际合同与优惠条件。</p></main>
 <script>
-const rooms=[
-['枫叶庭院','Ensuite',175,0],['青石公寓','Ensuite',185,3],
-['运河小筑','Ensuite',210,1],['枫叶庭院','Studio',235,2],
-['青石公寓','Studio',260,0],['运河小筑','Studio',285,4]]
-function match(limit,type,only){
- return rooms.filter(([,k,p,n])=>p<=limit && (!type||type===k) && (!only||n>0))
-}
-const el=id=>document.getElementById(id)
+const $=s=>document.querySelector(s), msg=$('textarea'), copy=$('#copy')
+$('section').innerHTML=['A','B'].map(k=>'<article><h3>方案 '+k+'</h3>'+['公寓名称','房型','周租 £','租期（周）','租金直减 £','后续返现 £'].map((t,i)=>'<label>'+t+'<input '+(i<2?'maxlength="70"':'type="number" min="0" step="'+(i===3?1:0.01)+'"')+' placeholder="'+['公寓名','如 Ensuite','如 220','如 44','0','0'][i]+'"></label>').join('')+'<output>等待填写周租和租期</output></article>').join('')
+const cards=[...document.querySelectorAll('article')],money=n=>'£'+(n/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})
 function render(){
- const limit=Number(el('budget').value)
- el('price').textContent=limit
- const list=match(limit,el('kind').value,el('available').checked)
- el('count').textContent=list.length?'符合条件的房型共 '+list.length+' 个 · 周租从低到高':'暂无匹配房型，请提高预算或重置筛选'
- el('results').innerHTML=list.map(([name,k,p,n])=>'<article><b>'+name+'</b>'+k+'<strong>£'+p+' / 周</strong>'+(n?'剩 '+n+' 间':'已租满')+'</article>').join('')
+let quotes=[],invalid=false
+cards.forEach((card,i)=>{
+let fields=[...card.querySelectorAll('input')],out=card.querySelector('output')
+let [name,type,r,w,d,c]=fields.map(x=>x.value.trim())
+if(fields.every(x=>!x.value.trim()&&!x.validity.badInput)){out.textContent='等待填写周租和租期';return}
+let [rent,discount,cash]=[r,d,c].map(x=>Math.round(Number(x)*100)),weeks=Number(w),gross=rent*weeks,due=gross-discount,net=due-cash
+if(fields.some(x=>!x.validity.valid)||rent<=0||weeks<=0||!Number.isSafeInteger(gross)||net<0){invalid=true;out.textContent='请填正数周租和整周租期，金额最多两位小数，优惠合计不能超过总租金。';return}
+let avg=money(net/weeks)
+out.innerHTML='应付租金 <strong>'+money(due)+'</strong><br>预计净成本 '+money(net)+' · 折合 '+avg+'/周'
+let k=i?'B':'A'
+quotes.push({k,net,weeks,text:'【方案 '+k+'】'+[name,type].filter(Boolean).join(' · ')+'\n'+money(rent)+'/周 × '+weeks+' 周 = '+money(gross)+(discount?'，直减 '+money(discount):'')+'\n应付租金 '+money(due)+(cash?'，满足条件后另返 '+money(cash)+'，预计净成本 '+money(net):'')+'，折合约 '+avg+'/周。'})
+})
+let note=''
+if(quotes.length===2){
+let [a,b]=quotes,delta=a.net-b.net,unit=a.net/a.weeks-b.net/b.weeks
+note=(a.weeks===b.weeks?'同租期，':'租期不同，')+(delta?'方案 '+(delta<0?'A':'B')+' 的预计总成本低 '+money(Math.abs(delta)):'预计总成本相同')+'。'+(Math.abs(unit)>=.005?'按周算，方案 '+(unit<0?'A':'B')+' 每周约省 '+money(Math.abs(unit))+'。':'折合周租基本相同。')
 }
-el('filters').oninput=render
-el('filters').onreset=()=>setTimeout(render,0)
+$('aside').textContent=invalid?'请补全或清空未填好的方案。':note|| (quotes.length?'报价已生成，可继续填写另一套。':'先填周租和租期，或点击「试算示例」。')
+copy.disabled=invalid||!quotes.length
+msg.value=copy.disabled?'':['你好，帮你算了一下租金，供你参考～',...quotes.map(x=>x.text),note,'以上为估算，不含押金及额外费用，房态、价格和优惠以预订时公寓确认为准。'].filter(Boolean).join('\n\n')
+copy.textContent='复制报价'
+}
+function fill(rows){cards.forEach((card,i)=>card.querySelectorAll('input').forEach((x,j)=>x.value=rows[i]?.[j]??''));render()}
+$('#demo').onclick=()=>fill([['示例公寓一','Ensuite',220,44,200,300],['示例公寓二','Studio',205,51,0,0]])
+$('#clear').onclick=()=>fill([])
+$('section').oninput=render
+msg.oninput=()=>copy.textContent='复制报价'
+copy.onclick=async()=>{try{await navigator.clipboard.writeText(msg.value);copy.textContent='已复制'}catch{msg.select();copy.textContent='已选中，请手动复制'}}
 render()
 </script></html>
